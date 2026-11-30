@@ -1,5 +1,4 @@
 requests==2.34.*
-pillow_heif==1.8.*
 pillow-avif-plugin==1.5.*
 psd-tools==1.26.*
 uvicorn==0.41.*
