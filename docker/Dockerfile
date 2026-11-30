@@ -41,10 +41,7 @@ RUN apt-get install -y nodejs
 # Install the browsers outside of /root so they can also be used when NON_ROOT=true
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright
 
-RUN apt-get install -y fonts-wqy-microhei fonts-wqy-zenhei fonts-noto-cjk-extra fontconfig &&\
-    pip3 install --no-cache-dir --ignore-installed playwright==1.65.* && \
-    python -m playwright install --with-deps && \
-    playwright install chromium
+RUN apt-get install -y fonts-wqy-microhei fonts-wqy-zenhei fonts-noto-cjk-extra fontconfig
 
 # thumbnail-server
 RUN mkdir -p /opt/seafile 
@@ -54,9 +51,13 @@ COPY seafobj/requirements.txt /opt/seafile/thumbnail-server/seafobj-requirements
 COPY seafobj/seafobj /opt/seafile/seafile/lib/python3/site-packages/seafobj
 COPY seafobj/objwrapper /opt/seafile/seafile/lib/python3/site-packages/objwrapper
 
-RUN pip3 install --no-cache-dir --ignore-installed -r /opt/seafile/thumbnail-server/requirements.txt && \
-    pip3 install --no-cache-dir --ignore-installed -r /opt/seafile/thumbnail-server/seafobj-requirements.txt && \ 
-    pip3 install --no-cache-dir --ignore-installed chardet pymysql sqlalchemy redis pylibmc oss2 lxml
+RUN python -m pip install --no-cache-dir --ignore-installed \
+    -r /opt/seafile/thumbnail-server/requirements.txt \
+    -r /opt/seafile/thumbnail-server/seafobj-requirements.txt \
+    'chardet==7.7.*' 'pymysql==1.2.*' 'redis==7.1.*' 'pylibmc==1.8.*' \
+    'oss2==2.19.*' 'lxml==6.2.*' && \
+    python -m pip check && \
+    python -m playwright install --with-deps chromium
 
 # scripts
 COPY scripts /scripts
