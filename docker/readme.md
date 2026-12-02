@@ -13,11 +13,6 @@
 5. vim /opt/seafile/shared/seafile/seafile-license.txt
 6. docker exec -d thumbnail-server /scripts/thumbnail-server.sh
 
-For older S3-compatible endpoints or proxies that do not support optional
-checksum trailers, pass `AWS_REQUEST_CHECKSUM_CALCULATION=when_required` and
-`AWS_RESPONSE_CHECKSUM_VALIDATION=when_required` as container environment
-variables. Keep the SDK defaults on endpoints verified to support them.
-
 ## Build
 
 1. cp seafile_thumbnail docker/src/thumbnail-server/seafile_thumbnail
