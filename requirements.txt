@@ -1,10 +1,11 @@
 requests==2.34.*
-pillow-avif-plugin==1.5.*
-psd-tools==1.26.*
-uvicorn==0.41.*
+pillow-avif-plugin==1.6.*
+psd-tools==1.27.*
+uvicorn==0.54.*
 pillow==13.0.*
 pyjwt==2.15.*
-SQLAlchemy==2.0.*
+SQLAlchemy==2.1.*
 pillow-heif==1.8.*
 cairosvg==2.9.*
 playwright==1.65.*
+redis==8.2.*
