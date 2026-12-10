@@ -380,44 +380,41 @@ def create_video_thumbnails(repo_id, file_id, size, thumbnail_file, file_size=0)
             os.remove(tmp_video_path)
     
 
+def _skip_svg_resource(_url, resource_type):
+    # Never decode embedded images or load external resources for thumbnails.
+    if resource_type == 'image/svg+xml':
+        return b'<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'
+    return b''
+
+
 def create_svg_thumbnails(repo_id, file_id, path, size, thumbnail_file, file_size):
     try:
-        import cairosvg
+        from cairosvg.surface import PNGSurface
     except ImportError:
         logger.error("Could not find cairosvg installed. "
                      "Please install by 'pip install cairosvg' (requires system cairo library)")
         raise Exception("Missing dependency: cairosvg")
     
-    svg_content = None
-    tmp_png_path = os.path.join(tempfile.gettempdir(), f"{file_id}.png")
-    
     try:
         svg_content = get_file_content_by_obj_id(repo_id, file_id)
         t1 = timeit.default_timer()
-        cairosvg.svg2png(
+        png_content = PNGSurface.convert(
             bytestring=svg_content,
-            write_to=tmp_png_path,
+            url_fetcher=_skip_svg_resource,
             dpi=200,
             output_width=1024,
             output_height=1024
         )
-        # MEMORY FIX: delete svg_content after conversion
         del svg_content
-        svg_content = None
         
         t2 = timeit.default_timer()
         logger.debug(f"Convert SVG [{path}] to PNG takes: {t2 - t1:.2f}s (size: {file_size} bytes)")
         
-        _create_thumbnail_common(tmp_png_path, thumbnail_file, size)
+        _create_thumbnail_common(BytesIO(png_content), thumbnail_file, size)
     except Exception as e:
         logger.exception(e)
         logger.error(f"Failed to generate SVG thumbnail for [{path}]: {str(e)}")
-        raise e
-    finally:
-        if svg_content is not None:
-            del svg_content
-        if os.path.exists(tmp_png_path):
-            os.unlink(tmp_png_path)
+        raise
     return
         
 
