@@ -54,7 +54,7 @@ def jwt_permission_check(session_key, repo_id, path, auth_token=None):
         return False
 
 
-def jwt_share_link_permission_check(session_key, token):
+def jwt_share_link_permission_check(session_key, token, path):
     jwt_url = '%s/api/v2.1/internal/check-share-link-thumbnail/' % INNER_SEAHUB_SERVICE_URL.rstrip('/')
     
     payload = {
@@ -67,7 +67,7 @@ def jwt_share_link_permission_check(session_key, token):
         'Cookie': "sessionid=%s" % session_key
     }
     try:
-        response = requests.post(jwt_url, data={'token': token}, headers=headers)
+        response = requests.post(jwt_url, data={'token': token, 'path': path}, headers=headers)
         if response.status_code != 200:
             error_msg = 'Internal Server Error'
             logger.error(error_msg)
@@ -75,11 +75,11 @@ def jwt_share_link_permission_check(session_key, token):
 
         res = json.loads(response.text)
         success = res['success']
-        share_path = res['share_path']
+        file_path = res['file_path']
         repo_id = res['repo_id']
         share_type = res['share_type']
         if success:
-            return success, repo_id, share_path, share_type
+            return success, repo_id, file_path, share_type
         else:
             return False, None, None, None
     except Exception as e:

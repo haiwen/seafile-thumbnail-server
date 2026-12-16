@@ -17,13 +17,13 @@ logger = logging.getLogger(__name__)
 TIMEOUT = 60
 
 
-def gen_response_start(status, content_type):
+def gen_response_start(status, content_type, cache_control=b'max-age=604800, private'):
     return {
         'type': 'http.response.start',
         'status': status,
         'headers': [
             [b'Content-Type', content_type],
-            [b'Cache-Control', b'max-age=604800, private']
+            [b'Cache-Control', cache_control]
         ]
     }
 
@@ -61,16 +61,17 @@ def gen_text_response(text):
     return response_start, response_body
 
 
-def gen_cache_response():
-    response_start = gen_response_start(304, THUMBNAIL_CONTENT_TYPE)
+def gen_cache_response(cache_control=b'max-age=604800, private'):
+    response_start = gen_response_start(304, THUMBNAIL_CONTENT_TYPE, cache_control)
     response_body = gen_response_body(EMPTY_BYTES)
 
     return response_start, response_body
 
-def generate_json_response(result, status=200, content_type='application/json; charset=utf-8'):
+def generate_json_response(result, status=200, content_type='application/json; charset=utf-8',
+                           cache_control=b'max-age=604800, private'):
     """generate json response"""
     result_json = json.dumps(result)
-    response_start = gen_response_start(status, content_type)
+    response_start = gen_response_start(status, content_type, cache_control)
     response_body = gen_response_body(result_json.encode('utf-8'))
     return response_start, response_body
 
@@ -158,7 +159,7 @@ async def share_link_thumbnail_create(request, thumbnail_info):
     result = {}
     token = thumbnail_info['token']
     size = thumbnail_info['size']
-    file_path = thumbnail_info['file_path']
+    file_path = thumbnail_info['share_request_path']
 
     task_result, status = generate_thumbnail(request, thumbnail_info)
     if status >= 500:
@@ -167,7 +168,7 @@ async def share_link_thumbnail_create(request, thumbnail_info):
         return gen_error_response(status, err_msg)
     if status == 400:
         result['encoded_thumbnail_src'] = ''
-        return generate_json_response(result)
+        return generate_json_response(result, cache_control=b'private, no-cache')
     
     src = get_share_link_thumbnail_src(token, size, file_path)
     result['encoded_thumbnail_src'] = quote(src)
@@ -182,7 +183,7 @@ async def share_link_thumbnail_create(request, thumbnail_info):
             if time.time() - start_time > TIMEOUT:
                 return gen_error_response(400, 'Timeout Error.')
             await asyncio.sleep(0.2)
-    return generate_json_response(result, status, content_type)
+    return generate_json_response(result, status, content_type, cache_control=b'private, no-cache')
 
 
 async def share_link_thumbnail_get(request, thumbnail_info):
@@ -215,7 +216,7 @@ async def share_link_thumbnail_get(request, thumbnail_info):
     try:
         with open(thumbnail_file, 'rb') as f:
             thumbnail = f.read()
-            response_start = gen_response_start(200, 'image/' + THUMBNAIL_EXTENSION)
+            response_start = gen_response_start(200, 'image/' + THUMBNAIL_EXTENSION, b'private, no-cache')
             response_start['headers'].append([b'ETag', etag.encode('utf-8')])
             response_start['headers'].append([b'Last-Modified', last_modified.encode('utf-8')])
             response_body = gen_response_body(thumbnail)
