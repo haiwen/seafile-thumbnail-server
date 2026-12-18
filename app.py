@@ -84,7 +84,7 @@ class App:
             # cache
             try:
                 if cache_check(request, thumbnail_info):
-                    response_start, response_body = gen_cache_response()
+                    response_start, response_body = gen_cache_response(b'private, no-cache')
                     await send(response_start)
                     await send(response_body)
                     return
@@ -98,7 +98,7 @@ class App:
             # cache
             try:
                 if cache_check(request, thumbnail_info):
-                    response_start, response_body = gen_cache_response()
+                    response_start, response_body = gen_cache_response(b'private, no-cache')
                     await send(response_start)
                     await send(response_body)
                     return

@@ -7,8 +7,7 @@ from email.utils import formatdate
 
 from seafile_thumbnail import settings
 from seafile_thumbnail.constants import IMAGE, VIDEO, XMIND, PDF, SVG, SEADOC, EPUB
-from seafile_thumbnail.utils import generate_thumbnail_key, get_file_type_and_ext, normalize_dir_path, get_real_path_by_fs_and_req_path, \
-    normalize_share_cache_key, normalize_file_path
+from seafile_thumbnail.utils import generate_thumbnail_key, get_file_type_and_ext, normalize_dir_path, normalize_file_path
 from seafile_thumbnail.seahub_api import jwt_permission_check, jwt_share_link_permission_check
 from seafile_thumbnail.cache import thumbnail_cache
 from seafile_thumbnail.utils import SeafileAPI
@@ -35,19 +34,9 @@ class ThumbnailSerializer(object):
         self.update_save_path()
 
     def resource_check(self):
-        # get share real path
-        file_path = self.params.get('file_path', '')
-        if re.match('^/thumbnail/(?P<token>[a-f0-9]+)/create/$', self.request.url):
-            path = get_real_path_by_fs_and_req_path(self.params['share_type'], self.params['share_path'], self.params['file_path'])
-            self.params['share_create_file_path'] = path
-            file_path = path
-        if re.match('^/thumbnail/(?P<token>[a-f0-9]+)/(?P<size>[0-9]+)/(?P<path>.*)$', self.request.url):
-            path = get_real_path_by_fs_and_req_path(self.params['share_type'], self.params['share_path'], self.params['file_path'])
-            self.params['file_path'] = path
-            file_path = path
         size = self.params['size']
         repo_id = self.params['repo_id']
-        file_path = normalize_file_path(file_path)
+        file_path = normalize_file_path(self.params.get('file_path', ''))
         file_name = os.path.basename(file_path)
         filetype, fileext = get_file_type_and_ext(file_name)
         seafile_api = SeafileAPI(repo_id)
@@ -213,25 +202,17 @@ class ThumbnailSerializer(object):
         thumbnail_cache.set(perm_key, permission)
 
     def jwt_share_permission_check(self):
-        token = self.params['token']
-        sessionid = self.session_key
-        perm_key = normalize_share_cache_key(token, sessionid)
-        perm_cache = thumbnail_cache.get(perm_key)
-        if perm_cache:
-            self.params['repo_id'] = perm_cache[0]
-            self.params['share_path'] = perm_cache[1]
-            self.params['share_type'] = perm_cache[2]
-            return
-        success, repo_id, share_path, share_type = jwt_share_link_permission_check(self.session_key, self.params['token'])
+        # A cached grant would outlive a creator permission change or link revocation.
+        relative_path = self.params['file_path']
+        success, repo_id, file_path, _ = jwt_share_link_permission_check(
+            self.session_key, self.params['token'], relative_path)
         if not success:
             err_msg = "Permission denied."
             raise AssertionError(403, err_msg)
-        share_cache_value = (repo_id, share_path, share_type)
         self.params['repo_id'] = repo_id
-        self.params['share_path'] = share_path
-        self.params['share_type'] = share_type
-        thumbnail_cache.set(perm_key, share_cache_value)
-        
+        self.params['file_path'] = file_path
+        self.params['share_request_path'] = relative_path
+
     def update_save_path(self):
         thumbnail_info = self.thumbnail_info
         file_path = thumbnail_info.get('file_path')
