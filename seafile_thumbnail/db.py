@@ -17,7 +17,7 @@ SeafBase = automap_base()
 
 def create_engine_from_env(db='seahub'):
     '''
-    Basicly, there are 3 different databses in a mysql-server involved in all seafile project.
+    Basically, there are 3 different databases in a mysql-server involved in all seafile projects.
     seahub_db, seafile_db, ccnet_db which are assigned in .env file.
     
     :param db:  The name of database
@@ -48,7 +48,7 @@ def create_engine_from_env(db='seahub'):
 
     if need_connection_pool_fix and not has_event_listener(Pool, 'checkout', ping_connection):
         # We use has_event_listener to double check in case we call create_engine
-        # multipe times in the same process.
+        # multiple times in the same process.
         add_event_listener(Pool, 'checkout', ping_connection)
 
     return engine
@@ -83,7 +83,7 @@ def prepare_db_tables():
 
 # This is used to fix the problem of "MySQL has gone away" that happens when
 # mysql server is restarted or the pooled connections are closed by the mysql
-# server beacause being idle for too long.
+# server because of being idle for too long.
 #
 # See http://stackoverflow.com/a/17791117/1467959
 def ping_connection(dbapi_connection, connection_record, connection_proxy): # pylint: disable=unused-argument
